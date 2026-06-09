@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>선도위생모니터링 이의제기 시스템</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#f5f6f8;--surface:#fff;--border:#e2e5ea;--border-strong:#c8cdd6;
+  --text:#1a1d23;--text-muted:#6b7280;--text-light:#9ca3af;
+  --accent:#2563eb;--accent-light:#eff6ff;--accent-muted:#bfdbfe;
+  --green:#16a34a;--green-light:#f0fdf4;
+  --amber:#d97706;--amber-light:#fffbeb;
+  --red:#dc2626;--red-light:#fef2f2;
+  --purple:#7c3aed;--purple-light:#f5f3ff;
+  --radius:10px;--radius-sm:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;position:sticky;top:0;z-index:50}
+.nav-logo{font-size:14px;font-weight:700;padding:16px 0;margin-right:32px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.nav-logo span{display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:50%}
+.nav-tab{padding:18px 16px 16px;font-size:14px;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
+.nav-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--amber);color:#fff;font-size:10px;font-weight:700;width:18px;height:18px;border-radius:50%;margin-left:6px;vertical-align:middle}
+
+/* LAYOUT */
+.page{display:none}.page.active{display:block}
+.container{max-width:720px;margin:0 auto;padding:32px 20px}
+.container-wide{max-width:1100px;margin:0 auto;padding:32px 20px}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card-title{font-size:15px;font-weight:600}
+.card-body{padding:24px}
+
+/* FORM */
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-light);margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.section-label:first-child{margin-top:0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+.field-label{display:block;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+.field-label .req{color:var(--red);margin-left:2px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:14px;color:var(--text);background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+input::placeholder,textarea::placeholder{color:var(--text-light)}
+textarea{resize:vertical;min-height:88px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .15s;font-family:inherit;text-decoration:none}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#15803d}
+.btn-block{width:100%;justify-content:center;padding:11px;font-size:15px}
+.toast{display:none;background:var(--green);color:#fff;padding:12px 16px;border-radius:var(--radius-sm);font-size:14px;margin-top:12px}
+
+/* SCORE BOXES */
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:4px}
+.score-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
+.score-box-label{font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px}
+.score-box input{background:var(--surface)}
+
+/* CHIPS */
+.step-wrap{margin-bottom:4px}
+.step-label-sm{font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.chip{padding:6px 14px;border-radius:99px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .12s}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.step-indent{border-left:2px solid var(--border-strong);padding-left:16px;margin-top:12px}
+.selected-tag{display:none;align-items:center;gap:8px;background:var(--accent-light);border:1px solid var(--accent-muted);border-radius:var(--radius-sm);padding:8px 12px;font-size:13px;color:var(--accent);margin-top:10px}
+.selected-tag.show{display:flex}
+.etc-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-top:4px}
+.etc-box p{font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.6}
+
+/* PHOTO UPLOAD */
+.photo-upload-area{border:2px dashed var(--border-strong);border-radius:var(--radius-sm);padding:16px;text-align:center;cursor:pointer;transition:border-color .15s;position:relative}
+.photo-upload-area:hover{border-color:var(--accent)}
+.photo-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.photo-upload-area .upload-icon{font-size:24px;margin-bottom:6px}
+.photo-upload-area .upload-text{font-size:13px;color:var(--text-muted)}
+.photo-upload-area .upload-sub{font-size:12px;color:var(--text-light);margin-top:2px}
+.photo-preview{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.photo-thumb{position:relative;width:80px;height:80px}
+.photo-thumb img{width:80px;height:80px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--border)}
+.photo-thumb .remove-btn{position:absolute;top:-6px;right:-6px;width:20px;height:20px;background:var(--red);color:#fff;border:none;border-radius:50%;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+
+/* ADMIN */
+.admin-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.admin-title{font-size:20px;font-weight:700}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat-card .num{font-size:28px;font-weight:700;margin-top:4px}
+.stat-card .lbl{font-size:12px;color:var(--text-muted);font-weight:500}
+.stat-card.warning .num{color:var(--amber)}
+.stat-card.success .num{color:var(--green)}
+.stat-card.info .num{color:var(--accent)}
+
+/* ANALYTICS */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.analytics-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.ac-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text-muted)}
+.ac-body{padding:12px 18px}
+.bar-row{display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;border-radius:var(--radius-sm);transition:background .12s;margin:0 -6px;padding:5px 6px}
+.bar-row:hover{background:var(--accent-light)}
+.bar-row .bar-label{min-width:120px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .bar-track{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar-row .bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.bar-row .bar-count{min-width:24px;text-align:right;font-weight:600;color:var(--text-muted);font-size:12px}
+.bar-hint{font-size:11px;color:var(--text-light);margin-top:6px;padding:0 2px}
+.empty-bar{font-size:13px;color:var(--text-light);padding:8px 0}
+
+/* DRILL LIST */
+.drill-panel{display:none;margin-top:8px;border-top:1px solid var(--border);padding-top:10px}
+.drill-panel.open{display:block}
+.drill-item{font-size:13px;padding:7px 8px;border-radius:var(--radius-sm);display:flex;justify-content:space-between;gap:8px;cursor:pointer;transition:background .12s}
+.drill-item:hover{background:var(--bg)}
+.drill-item .di-store{font-weight:500}
+.drill-item .di-meta{color:var(--text-muted);font-size:12px;white-space:nowrap}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filter-chip{padding:5px 14px;border-radius:99px;border:1px solid var(--border-strong);background:var(--surface);font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .12s}
+.filter-chip.active{background:var(--text);border-color:var(--text);color:#fff}
+
+/* APPEAL ITEMS */
+.appeal-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,box-shadow .15s;box-shadow:var(--shadow)}
+.appeal-item:hover{border-color:var(--accent-muted);box-shadow:var(--shadow-md)}
+.appeal-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.appeal-store{font-size:14px;font-weight:600}
+.appeal-code{font-size:12px;color:var(--text-light);background:var(--bg);padding:2px 7px;border-radius:4px}
+.appeal-month{font-size:12px;color:var(--text-light);margin-left:auto}
+.appeal-category{font-size:14px;font-weight:500;margin-bottom:4px}
+.appeal-sub{font-size:13px;color:var(--text-muted)}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px}
+.badge-pending{background:var(--amber-light);color:var(--amber)}
+.badge-reviewing{background:var(--accent-light);color:var(--accent)}
+.badge-resolved{background:var(--green-light);color:var(--green)}
+.badge-rejected{background:var(--red-light);color:var(--red)}
+.badge-etc{background:var(--purple-light);color:var(--purple)}
+.empty-state{text-align:center;padding:48px 0;color:var(--text-light);font-size:14px}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-md);max-width:560px;width:100%;max-height:88vh;overflow-y:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface)}
+.modal-head h3{font-size:16px;font-weight:600}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);padding:4px;line-height:1}
+.modal-body{padding:20px 24px}
+.detail-item{display:flex;gap:12px;margin-bottom:10px;font-size:14px}
+.detail-item .dk{color:var(--text-muted);min-width:88px;flex-shrink:0}
+.content-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;line-height:1.7;margin-bottom:12px}
+.modal-footer{padding:16px 24px 20px;border-top:1px solid var(--border)}
+.action-btns{display:flex;gap:8px;margin-top:12px}
+.action-btn{flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);font-size:13px;cursor:pointer;background:var(--surface);color:var(--text);font-family:inherit;font-weight:500;transition:all .15s}
+.action-btn:hover{background:var(--bg)}
+.action-btn.blue{background:var(--accent);color:#fff;border-color:var(--accent)}.action-btn.blue:hover{background:#1d4ed8}
+.action-btn.red{color:var(--red);border-color:var(--red-light)}.action-btn.red:hover{background:var(--red-light)}
+.modal-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.modal-photo{width:100px;height:100px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--border);cursor:zoom-in}
+
+/* PW MODAL */
+.pw-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:center;justify-content:center;padding:20px}
+.pw-overlay.open{display:flex}
+.pw-box{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-md);width:100%;max-width:360px;padding:32px 28px 28px;text-align:center;position:relative}
+.pw-icon{width:48px;height:48px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px}
+.pw-title{font-size:17px;font-weight:700;margin-bottom:6px}
+.pw-sub{font-size:13px;color:var(--text-muted);margin-bottom:22px}
+.pw-input-wrap{position:relative;margin-bottom:12px}
+.pw-input-wrap input{width:100%;padding:10px 40px 10px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:16px;letter-spacing:4px;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s}
+.pw-input-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.pw-input-wrap input.error{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:2px}
+.pw-error{font-size:12px;color:var(--red);margin-bottom:14px;min-height:18px}
+.pw-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s}
+.pw-btn:hover{background:#1d4ed8}
+.pw-hint{margin-top:14px;font-size:11px;color:var(--text-light);line-height:1.6}
+
+/* LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:400;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:var(--radius-sm)}
+
+/* LOADING */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:500;align-items:center;justify-content:center}
+.loading-overlay.show{display:flex}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:640px){
+  .form-row{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .analytics-grid{grid-template-columns:1fr}
+  .score-grid{grid-template-columns:1fr}
+  .container,.container-wide{padding:20px 14px}
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+
+<nav class="nav">
+  <div class="nav-logo"><span></span>선도위생모니터링</div>
+  <div class="nav-tab active" onclick="switchPage('submit')">이의제기 접수</div>
+  <div class="nav-tab" onclick="tryAdmin()">관리자 대시보드 <span class="nav-badge" id="nav-badge" style="display:none">0</span></div>
+</nav>
+
+<!-- 접수 페이지 -->
+<div id="page-submit" class="page active">
+  <div class="container">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">이의제기 접수</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px">위생 모니터링 점수에 이의가 있으신 경우 아래 양식을 작성해 주세요.</div>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <div class="section-label">점포 정보</div>
+        <div class="form-row">
+          <div>
+            <label class="field-label">점포명 <span class="req">*</span></label>
+            <input type="text" id="f-store" placeholder="예: 지에스강남점" maxlength="30">
+          </div>
+          <div>
+            <label class="field-label">점포 코드 <span class="req">*</span></label>
+            <input type="text" id="f-code" placeholder="예: V1130" maxlength="5">
+          </div>
+        </div>
+
+        <div class="section-label">제출자 정보</div>
+        <div class="form-row">
+          <div>
+            <label class="field-label">OFC명 <span class="req">*</span></label>
+            <input type="text" id="f-name" placeholder="홍길동">
+          </div>
+          <div>
+            <label class="field-label">소속 <span class="req">*</span></label>
+            <select id="f-division" onchange="updateTeamInput()">
+              <option value="">소속 선택</option>
+              <option value="FCS">신선강화팀 (FCS)</option>
+              <option value="영업">영업팀</option>
+            </select>
+          </div>
+        </div>
+        <div id="team-fcs" style="display:none;margin-bottom:14px">
+          <label class="field-label">팀명 <span class="req">*</span></label>
+          <input type="text" id="f-team-fcs" placeholder="예: 0부문)신선강화0팀">
+        </div>
+        <div id="team-sales" style="display:none;margin-bottom:14px">
+          <label class="field-label">팀명 <span class="req">*</span></label>
+          <input type="text" id="f-team-sales" placeholder="예: 0부문)0지역)영업0팀">
+        </div>
+
+        <div class="section-label">점검 정보</div>
+        <div style="margin-bottom:14px">
+          <label class="field-label">점검 월 <span class="req">*</span></label>
+          <select id="f-month" style="max-width:160px">
+            <option value="">월 선택</option>
+            <option>1월</option><option>2월</option><option>3월</option>
+            <option>4월</option><option>5월</option><option>6월</option>
+            <option>7월</option><option>8월</option><option>9월</option>
+            <option>10월</option><option>11월</option><option>12월</option>
+          </select>
+        </div>
+
+        <div class="section-label">이의 항목</div>
+        <div class="step-wrap">
+          <div class="step-label-sm">① 대분류</div>
+          <div class="chips" id="chips1">
+            <div class="chip" onclick="pickL1('선도 모니터링',this)">선도 모니터링</div>
+            <div class="chip" onclick="pickL1('위생 모니터링',this)">위생 모니터링</div>
+            <div class="chip" onclick="pickL1('소비기한',this)">소비기한</div>
+            <div class="chip" onclick="pickL1('기타사항',this)">기타사항</div>
+          </div>
+          <div id="l2-wrap" style="display:none" class="step-indent">
+            <div class="step-label-sm">② 중분류</div>
+            <div class="chips" id="chips2"></div>
+          </div>
+          <div id="l3-wrap" style="display:none" class="step-indent">
+            <div class="step-label-sm">③ 세부 항목</div>
+            <div class="chips" id="chips3"></div>
+          </div>
+          <div class="selected-tag" id="selected-tag">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span id="selected-text"></span>
+          </div>
+          <div id="etc-wrap" style="display:none" class="etc-box">
+            <p>체크리스트 항목 외 특이사항을 자유롭게 작성해 주세요.<br>점검 과정의 오류, 환경적 요인, 기타 건의사항 등 모두 포함 가능합니다.</p>
+            <label class="field-label">특이사항 제목</label>
+            <input type="text" id="f-etc-title" placeholder="예: 점검 당일 정전으로 인한 불가항력 상황" style="margin-bottom:12px">
+            <label class="field-label">상세 내용 <span class="req">*</span></label>
+            <textarea id="f-etc-detail" placeholder="구체적인 상황, 날짜, 관련 인원 등 상세히 작성해 주세요." style="min-height:100px"></textarea>
+          </div>
+        </div>
+
+        <div id="standard-fields">
+          <div id="score-section" style="display:none">
+            <div class="section-label">부여된 점수</div>
+            <div class="score-box" style="max-width:200px">
+              <div class="score-box-label" id="score-box-label"></div>
+              <input type="number" id="f-score-active" placeholder="점수 입력" min="0" max="100">
+            </div>
+          </div>
+
+          <div class="section-label">이의 내용</div>
+          <div style="margin-bottom:14px">
+            <label class="field-label">이의 내용 <span class="req">*</span></label>
+            <textarea id="f-reason" placeholder="점수에 이의를 제기하는 구체적인 이유를 작성해 주세요. 점검 당시 상황, 오류라고 판단하는 근거 등을 포함해 주시면 검토에 도움이 됩니다."></textarea>
+          </div>
+          <div style="margin-bottom:14px">
+            <label class="field-label">요청 사항 (선택)</label>
+            <textarea id="f-request" placeholder="재점검 요청, 특정 항목 재심사 등" style="min-height:64px"></textarea>
+          </div>
+
+          <div class="section-label">사진 첨부 (선택, 최대 2장)</div>
+          <div class="photo-upload-area" id="upload-area" onclick="triggerUpload()">
+            <input type="file" id="f-photos" accept="image/*" multiple capture="environment" onchange="handlePhotos(event)" style="display:none">
+            <div class="upload-icon">📷</div>
+            <div class="upload-text">사진을 첨부하세요</div>
+            <div class="upload-sub">앨범에서 선택하거나 카메라로 바로 찍을 수 있어요 · 최대 2장</div>
+          </div>
+          <div class="photo-preview" id="photo-preview"></div>
+        </div>
+
+        <div style="margin-top:20px">
+          <button class="btn btn-primary btn-block" onclick="submitAppeal()">이의제기 제출</button>
+          <div class="toast" id="toast">✓ 이의제기가 접수되었습니다. 담당자가 검토 후 연락드리겠습니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 페이지 -->
+<div id="page-admin" class="page">
+  <div class="container-wide">
+    <div class="admin-top">
+      <div class="admin-title">관리자 대시보드</div>
+      <button class="btn btn-green" onclick="exportExcel()">
+        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+        엑셀 내보내기
+      </button>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="lbl">전체 접수</div><div class="num" id="s-total">0</div></div>
+      <div class="stat-card warning"><div class="lbl">검토 대기</div><div class="num" id="s-pending">0</div></div>
+      <div class="stat-card info"><div class="lbl">검토 중</div><div class="num" id="s-reviewing">0</div></div>
+      <div class="stat-card success"><div class="lbl">처리 완료</div><div class="num" id="s-resolved">0</div></div>
+    </div>
+    <div class="analytics-grid">
+      <div class="analytics-card">
+        <div class="ac-header">대분류별 현황</div>
+        <div class="ac-body" id="bar-l1"></div>
+      </div>
+      <div class="analytics-card">
+        <div class="ac-header">중분류별 현황</div>
+        <div class="ac-body" id="bar-l2"></div>
+      </div>
+      <div class="analytics-card">
+        <div class="ac-header">세부항목별 현황</div>
+        <div class="ac-body" id="bar-l3"></div>
+      </div>
+      <div class="analytics-card">
+        <div class="ac-header">소속별 현황</div>
+        <div class="ac-body" id="bar-div"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">접수 목록</div>
+        <div class="filter-bar" style="margin:0">
+          <div class="filter-chip active" onclick="setFilter('all',this)">전체</div>
+          <div class="filter-chip" onclick="setFilter('pending',this)">대기</div>
+          <div class="filter-chip" onclick="setFilter('reviewing',this)">검토 중</div>
+          <div class="filter-chip" onclick="setFilter('resolved',this)">완료</div>
+          <div class="filter-chip" onclick="setFilter('rejected',this)">반려</div>
+        </div>
+      </div>
+      <div style="padding:16px 20px"><div id="appeals-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 상세 모달 -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="m-title"></h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="m-body"></div>
+    <div class="modal-footer">
+      <label class="field-label">담당자 메모</label>
+      <textarea id="m-note" placeholder="검토 내용, 조치 사항 등을 기록하세요" style="min-height:72px"></textarea>
+      <div class="action-btns">
+        <button class="action-btn" onclick="updateStatus('reviewing')">검토 중</button>
+        <button class="action-btn blue" onclick="updateStatus('resolved')">✓ 완료</button>
+        <button class="action-btn red" onclick="updateStatus('rejected')">✕ 반려</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 비밀번호 모달 -->
+<div class="pw-overlay" id="pw-modal">
+  <div class="pw-box">
+    <button onclick="closePwModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);line-height:1;padding:4px">✕</button>
+    <div class="pw-icon">🔒</div>
+    <div class="pw-title">관리자 인증</div>
+    <div class="pw-sub">관리자 비밀번호를 입력해 주세요.</div>
+    <div class="pw-input-wrap">
+      <input type="password" id="pw-input" placeholder="비밀번호" onkeydown="if(event.key==='Enter')checkPw()" oninput="clearPwError()">
+      <button class="pw-toggle" onclick="togglePwVisible()">👁</button>
+    </div>
+    <div class="pw-error" id="pw-error"></div>
+    <button class="pw-btn" onclick="checkPw()">확인</button>
+    <div class="pw-hint">비밀번호를 잊으셨나요?<br>관리자에게 문의하세요.</div>
+  </div>
+</div>
+
+<!-- 사진 확대 -->
+<div class="lightbox" id="lightbox" onclick="document.getElementById('lightbox').classList.remove('open')">
+  <img id="lightbox-img" src="">
+</div>
+
+<script>
+const ADMIN_PW = 'admin1234';
+const SESSION_MINUTES = 60;
+const API_BASE = '/api';
+
+const CHECKLIST = {
+  '선도 모니터링':{
+    '상품 선도관리':['과일','채소','축산','수산'],
+    '상품 적온관리':['냉장/상온 진열 오류','환풍구 가림 진열']
+  },
+  '위생 모니터링':{
+    '치킨25':['튀김기/진열장 청결관리','냄새필터 관리','부자재 위생관리','상미기한 관리'],
+    '카페25':['머신 외관/찌꺼기통 청결관리','호퍼통 청결관리','부자재 위생관리'],
+    '고피자':['오븐기 청결관리','부자재 위생관리'],
+    '스무디':['스무디기기 청결관리','물받이통 청결관리'],
+    '쇼카드 게시':['원산지/영양성분/알레르기 표시 관리'],
+    '건강진단결과서(보건증)':['건강진단결과서 보관']
+  },
+  '소비기한':{
+    '소비기한 관리':['소비기한 경과 원재료 보관','소비기한 경과 상품 진열','소비기한 훼손/가림']
+  }
+};
+
+const STATUS_LABEL = {pending:'대기',reviewing:'검토 중',resolved:'완료',rejected:'반려'};
+let appeals = [];
+let l1='',l2='',l3='';
+let filterStatus='all', currentId=null;
+let photoData=[];
+
+// ── API
+async function apiFetch(path, options={}) {
+  const res = await fetch(API_BASE + path, {
+    headers: {'Content-Type':'application/json'},
+    ...options
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({error: '알 수 없는 오류'}));
+    throw new Error(err.error || '서버 오류');
+  }
+  return res.json();
+}
+
+function showLoading(v){ document.getElementById('loading').classList.toggle('show', v); }
+
+async function loadAppeals() {
+  try {
+    appeals = await apiFetch('/appeals');
+    updateBadge();
+  } catch(e) {
+    console.error('이의제기 목록 로드 실패:', e);
+  }
+}
+
+// ── 비밀번호
+function isAdminAuthed(){
+  const t=parseInt(localStorage.getItem('admin_auth_time')||'0');
+  return Date.now()-t < SESSION_MINUTES*60*1000;
+}
+function tryAdmin(){
+  if(isAdminAuthed()) switchPage('admin');
+  else {
+    document.getElementById('pw-modal').classList.add('open');
+    setTimeout(()=>document.getElementById('pw-input').focus(),80);
+  }
+}
+function checkPw(){
+  if(document.getElementById('pw-input').value===ADMIN_PW){
+    localStorage.setItem('admin_auth_time',Date.now().toString());
+    document.getElementById('pw-modal').classList.remove('open');
+    document.getElementById('pw-input').value='';
+    switchPage('admin');
+  } else {
+    document.getElementById('pw-input').classList.add('error');
+    document.getElementById('pw-error').textContent='비밀번호가 올바르지 않습니다.';
+    document.getElementById('pw-input').value='';
+    document.getElementById('pw-input').focus();
+  }
+}
+function clearPwError(){
+  document.getElementById('pw-input').classList.remove('error');
+  document.getElementById('pw-error').textContent='';
+}
+function closePwModal(){
+  document.getElementById('pw-modal').classList.remove('open');
+  document.getElementById('pw-input').value='';
+  clearPwError();
+  switchPage('submit');
+}
+function togglePwVisible(){
+  const i=document.getElementById('pw-input');
+  i.type=i.type==='password'?'text':'password';
+}
+
+// ── 페이지 전환
+function switchPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-tab')[p==='submit'?0:1].classList.add('active');
+  if(p==='admin') renderAdmin();
+}
+
+// ── 소속
+function updateTeamInput(){
+  const v=document.getElementById('f-division').value;
+  document.getElementById('team-fcs').style.display=v==='FCS'?'block':'none';
+  document.getElementById('team-sales').style.display=v==='영업'?'block':'none';
+}
+
+// ── 항목 선택
+function pickL1(val,el){
+  l1=val;l2='';l3='';
+  document.querySelectorAll('#chips1 .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const isEtc=val==='기타사항';
+  document.getElementById('etc-wrap').style.display=isEtc?'block':'none';
+  document.getElementById('standard-fields').style.display=isEtc?'none':'block';
+  document.getElementById('l2-wrap').style.display='none';
+  document.getElementById('l3-wrap').style.display='none';
+  document.getElementById('selected-tag').classList.remove('show');
+  if(!isEtc){
+    document.getElementById('score-box-label').textContent=val;
+    document.getElementById('f-score-active').value='';
+    document.getElementById('score-section').style.display='block';
+    document.getElementById('chips2').innerHTML=Object.keys(CHECKLIST[val]).map(m=>`<div class="chip" onclick="pickL2('${m}',this)">${m}</div>`).join('');
+    document.getElementById('l2-wrap').style.display='block';
+  } else {
+    document.getElementById('score-section').style.display='none';
+  }
+}
+function pickL2(val,el){
+  l2=val;l3='';
+  document.querySelectorAll('#chips2 .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('chips3').innerHTML=CHECKLIST[l1][val].map(i=>`<div class="chip" onclick="pickL3('${i}',this)">${i}</div>`).join('');
+  document.getElementById('l3-wrap').style.display='block';
+  document.getElementById('selected-tag').classList.remove('show');
+}
+function pickL3(val,el){
+  l3=val;
+  document.querySelectorAll('#chips3 .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('selected-text').textContent=`${l1} > ${l2} > ${l3}`;
+  document.getElementById('selected-tag').classList.add('show');
+}
+
+// ── 사진 업로드
+function triggerUpload(){ document.getElementById('f-photos').click(); }
+function handlePhotos(e){
+  const files=Array.from(e.target.files);
+  const remaining=2-photoData.length;
+  if(remaining<=0){alert('사진은 최대 2장까지 첨부할 수 있습니다.');return;}
+  const toAdd=files.slice(0,remaining);
+  if(files.length>remaining) alert(`사진은 최대 2장까지입니다. ${remaining}장만 추가됩니다.`);
+  toAdd.forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      photoData.push(ev.target.result);
+      renderPhotoPreview();
+    };
+    reader.readAsDataURL(f);
+  });
+  e.target.value='';
+}
+function renderPhotoPreview(){
+  const p=document.getElementById('photo-preview');
+  p.innerHTML=photoData.map((d,i)=>`
+    <div class="photo-thumb">
+      <img src="${d}" onclick="openLightbox('${d}')">
+      <button class="remove-btn" onclick="removePhoto(${i})">✕</button>
+    </div>`).join('');
+  document.getElementById('upload-area').style.display=photoData.length>=2?'none':'flex';
+}
+function removePhoto(i){ photoData.splice(i,1); renderPhotoPreview(); }
+function openLightbox(src){
+  document.getElementById('lightbox-img').src=src;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+// ── 제출 (API)
+async function submitAppeal(){
+  const store=document.getElementById('f-store').value.trim();
+  const code=document.getElementById('f-code').value.trim();
+  const name=document.getElementById('f-name').value.trim();
+  const month=document.getElementById('f-month').value;
+  const division=document.getElementById('f-division').value;
+  const team=division==='FCS'?document.getElementById('f-team-fcs').value.trim()
+            :division==='영업'?document.getElementById('f-team-sales').value.trim():'';
+  const divLabel=division==='FCS'?'신선강화팀 (FCS)':'영업팀';
+
+  if(!store) return alert('점포명을 입력해 주세요.');
+  if(code.length!==5) return alert('점포 코드를 5자리로 입력해 주세요.');
+  if(!name) return alert('OFC명을 입력해 주세요.');
+  if(!division||!team) return alert('소속과 팀명을 입력해 주세요.');
+  if(!month) return alert('점검 월을 선택해 주세요.');
+  if(!l1) return alert('이의 항목 대분류를 선택해 주세요.');
+
+  const isEtc=l1==='기타사항';
+  const etcDetail=document.getElementById('f-etc-detail').value.trim();
+  const etcTitle=document.getElementById('f-etc-title').value.trim();
+  const reason=document.getElementById('f-reason').value.trim();
+
+  if(isEtc&&!etcDetail) return alert('특이사항 상세 내용을 입력해 주세요.');
+  if(!isEtc){
+    if(!l2||!l3) return alert('이의 항목을 세부 항목까지 모두 선택해 주세요.');
+    if(!reason) return alert('이의 내용을 입력해 주세요.');
+  }
+
+  const payload={
+    store,code,name,division:divLabel,team,month,
+    l1,l2:isEtc?'':l2,l3:isEtc?'':l3,
+    category:isEtc?(etcTitle||'기타사항'):`${l1} > ${l2} > ${l3}`,
+    score:document.getElementById('f-score-active').value||'-',
+    reason:isEtc?'':reason,
+    etcDetail:isEtc?etcDetail:'',
+    request:isEtc?'':document.getElementById('f-request').value,
+    photos:[...photoData],
+    isEtc
+  };
+
+  showLoading(true);
+  try {
+    const rec = await apiFetch('/appeals', {method:'POST', body:JSON.stringify(payload)});
+    appeals.unshift(rec);
+    updateBadge();
+    resetForm();
+    const t=document.getElementById('toast');
+    t.style.display='block';
+    setTimeout(()=>t.style.display='none',4000);
+  } catch(e) {
+    alert('제출 오류: ' + e.message);
+  } finally {
+    showLoading(false);
+  }
+}
+
+function resetForm(){
+  ['f-store','f-code','f-name','f-team-fcs','f-team-sales','f-score-active','f-reason','f-request','f-etc-title','f-etc-detail']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('score-section').style.display='none';
+  document.getElementById('f-month').value='';
+  document.getElementById('f-division').value='';
+  ['team-fcs','team-sales','l2-wrap','l3-wrap','etc-wrap'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('standard-fields').style.display='block';
+  document.getElementById('upload-area').style.display='flex';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.getElementById('selected-tag').classList.remove('show');
+  document.getElementById('photo-preview').innerHTML='';
+  photoData=[];
+  l1='';l2='';l3='';
+}
+
+function updateBadge(){
+  const n=appeals.filter(a=>a.status==='pending').length;
+  const b=document.getElementById('nav-badge');
+  b.textContent=n;
+  b.style.display=n>0?'inline-flex':'none';
+}
+
+// ── 관리자
+async function renderAdmin(){
+  showLoading(true);
+  try {
+    await loadAppeals();
+    renderStats();
+    renderAnalytics();
+    renderList();
+  } finally {
+    showLoading(false);
+  }
+}
+function renderStats(){
+  document.getElementById('s-total').textContent=appeals.length;
+  document.getElementById('s-pending').textContent=appeals.filter(a=>a.status==='pending').length;
+  document.getElementById('s-reviewing').textContent=appeals.filter(a=>a.status==='reviewing').length;
+  document.getElementById('s-resolved').textContent=appeals.filter(a=>a.status==='resolved').length;
+}
+
+function renderAnalytics(){
+  renderBar('bar-l1','l1',appeals,'대분류');
+  renderBar('bar-l2','l2',appeals.filter(a=>a.l2),'중분류');
+  renderBar('bar-l3','l3',appeals.filter(a=>a.l3),'세부항목');
+  renderBarDiv();
+}
+
+function renderBar(containerId, key, data, label){
+  const el=document.getElementById(containerId);
+  const cnt={};
+  data.forEach(a=>{const k=a[key]||'기타';cnt[k]=(cnt[k]||0)+1;});
+  const max=Math.max(...Object.values(cnt),1);
+  if(!Object.keys(cnt).length){el.innerHTML='<div class="empty-bar">데이터 없음</div>';return;}
+  el.innerHTML=`<div class="bar-hint">항목을 클릭하면 해당 건을 볼 수 있어요</div>`+
+    Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+      <div class="bar-row" onclick="toggleDrill('${containerId}','${key}','${k}')">
+        <div class="bar-label" title="${k}">${k}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%"></div></div>
+        <div class="bar-count">${v}</div>
+      </div>
+      <div class="drill-panel" id="drill-${containerId}-${k.replace(/[^a-zA-Z0-9가-힣]/g,'_')}">
+        ${getDrillItems(key,k)}
+      </div>`).join('');
+}
+
+function renderBarDiv(){
+  const el=document.getElementById('bar-div');
+  const cnt={};
+  appeals.forEach(a=>{const k=a.division||'기타';cnt[k]=(cnt[k]||0)+1;});
+  const max=Math.max(...Object.values(cnt),1);
+  if(!Object.keys(cnt).length){el.innerHTML='<div class="empty-bar">데이터 없음</div>';return;}
+  el.innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="bar-row" style="cursor:default">
+      <div class="bar-label">${k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%"></div></div>
+      <div class="bar-count">${v}</div>
+    </div>`).join('');
+}
+
+function getDrillItems(key,val){
+  const items=appeals.filter(a=>(a[key]||'기타')===val);
+  if(!items.length) return '<div style="font-size:13px;color:var(--text-light);padding:6px 8px">해당 건 없음</div>';
+  return items.map(a=>`
+    <div class="drill-item" onclick="openModal(${a.id})">
+      <div>
+        <span class="di-store">${a.store}</span>
+        <span style="font-size:12px;color:var(--text-light);margin-left:6px">${a.code}</span>
+        <span class="badge badge-${a.status}" style="margin-left:6px">${STATUS_LABEL[a.status]}</span>
+      </div>
+      <div class="di-meta">${a.name} · ${a.month}</div>
+    </div>`).join('');
+}
+
+function toggleDrill(containerId, key, val){
+  const safeVal=val.replace(/[^a-zA-Z0-9가-힣]/g,'_');
+  const panel=document.getElementById(`drill-${containerId}-${safeVal}`);
+  if(!panel) return;
+  const isOpen=panel.classList.contains('open');
+  document.querySelectorAll(`[id^="drill-${containerId}-"]`).forEach(p=>p.classList.remove('open'));
+  if(!isOpen) panel.classList.add('open');
+}
+
+function renderList(){
+  const list=document.getElementById('appeals-list');
+  const items=filterStatus==='all'?appeals:appeals.filter(a=>a.status===filterStatus);
+  if(!items.length){list.innerHTML='<div class="empty-state">해당하는 이의제기가 없습니다.</div>';return;}
+  list.innerHTML=items.map(a=>`
+    <div class="appeal-item" onclick="openModal(${a.id})">
+      <div class="appeal-meta">
+        <span class="appeal-store">${a.store}</span>
+        <span class="appeal-code">${a.code}</span>
+        <span class="badge badge-${a.status}">${STATUS_LABEL[a.status]}</span>
+        ${a.isEtc?'<span class="badge badge-etc">기타</span>':''}
+        ${a.photos&&a.photos.length?`<span style="font-size:12px;color:var(--text-muted)">📷 ${a.photos.length}장</span>`:''}
+        <span class="appeal-month">${a.month} · ${new Date(a.createdAt).toLocaleDateString('ko-KR')}</span>
+      </div>
+      <div class="appeal-category">${a.category}</div>
+      <div class="appeal-sub">${a.name} · ${a.team} · ${(a.reason||a.etcDetail||'').slice(0,55)}${(a.reason||a.etcDetail||'').length>55?'…':''}</div>
+    </div>`).join('');
+}
+
+function setFilter(f,el){
+  filterStatus=f;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function openModal(id){
+  currentId=id;
+  const a=appeals.find(x=>x.id===id);
+  document.getElementById('m-title').textContent=`${a.store} (${a.code}) 이의제기`;
+  let body=`
+    <div class="detail-item"><span class="dk">OFC명</span><span>${a.name}</span></div>
+    <div class="detail-item"><span class="dk">소속</span><span>${a.division} · ${a.team}</span></div>
+    <div class="detail-item"><span class="dk">점검 월</span><span>${a.month}</span></div>
+    <div class="detail-item"><span class="dk">항목</span><span>${a.category}</span></div>
+    <div class="detail-item"><span class="dk">접수일</span><span>${new Date(a.createdAt).toLocaleDateString('ko-KR')}</span></div>
+    <div class="detail-item"><span class="dk">상태</span><span class="badge badge-${a.status}">${STATUS_LABEL[a.status]}</span></div>`;
+
+  if(!a.isEtc){
+    if(a.score&&a.score!=='-') body+=`<div class="detail-item"><span class="dk">부여 점수</span><span>${a.l1} ${a.score}점</span></div>`;
+    body+=`<div style="font-size:13px;color:var(--text-muted);margin:12px 0 6px">이의 내용</div>
+    <div class="content-box">${a.reason}</div>`;
+    if(a.request) body+=`<div style="font-size:13px;color:var(--text-muted);margin-bottom:6px">요청 사항</div>
+    <div class="content-box">${a.request}</div>`;
+  } else {
+    body+=`<div style="font-size:13px;color:var(--text-muted);margin:12px 0 6px">특이사항 내용</div>
+    <div class="content-box">${a.etcDetail}</div>`;
+  }
+
+  if(a.photos&&a.photos.length){
+    body+=`<div style="font-size:13px;color:var(--text-muted);margin-bottom:6px">첨부 사진</div>
+    <div class="modal-photos">${a.photos.map(p=>`<img class="modal-photo" src="${p}" onclick="openLightbox('${p}')">`).join('')}</div>`;
+  }
+
+  document.getElementById('m-body').innerHTML=body;
+  document.getElementById('m-note').value=a.note||'';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+async function updateStatus(status){
+  showLoading(true);
+  try {
+    const note=document.getElementById('m-note').value;
+    const updated = await apiFetch(`/appeals/${currentId}`, {
+      method:'PATCH',
+      body:JSON.stringify({status, note})
+    });
+    const idx=appeals.findIndex(x=>x.id===currentId);
+    if(idx>=0) appeals[idx]=updated;
+    document.getElementById('modal').classList.remove('open');
+    renderStats();
+    renderAnalytics();
+    renderList();
+    updateBadge();
+  } catch(e) {
+    alert('업데이트 오류: ' + e.message);
+  } finally {
+    showLoading(false);
+  }
+}
+
+function exportExcel(){
+  if(!appeals.length) return alert('내보낼 데이터가 없습니다.');
+  const rows=appeals.map(a=>({
+    '접수일':new Date(a.createdAt).toLocaleDateString('ko-KR'),
+    '점포명':a.store,'점포코드':a.code,
+    'OFC명':a.name,'소속':a.division,'팀명':a.team,'점검월':a.month,
+    '대분류':a.l1,'중분류':a.l2||'-','세부항목':a.l3||'-','이의항목':a.category,
+    '부여점수':a.score||'-',
+    '이의내용':a.isEtc?a.etcDetail:a.reason,
+    '요청사항':a.request||'-','첨부사진수':(a.photos||[]).length,
+    '처리상태':STATUS_LABEL[a.status],'담당자메모':a.note||''
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:12},{wch:16},{wch:10},{wch:10},{wch:16},{wch:22},{wch:8},
+    {wch:16},{wch:16},{wch:22},{wch:36},{wch:8},
+    {wch:40},{wch:24},{wch:8},{wch:10},{wch:30}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'이의제기현황');
+  XLSX.writeFile(wb,`선도위생모니터링_이의제기_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+// 초기 로드
+loadAppeals();
+</script>
+</body>
+</html>
